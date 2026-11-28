@@ -2353,6 +2353,33 @@ class ReviewSmoke(unittest.TestCase):
             self.assertEqual(result['notDigraph'],[[1,'ꙋ',False]])
             self.assertEqual(result['uk'],[])
             self.assertEqual(result['upper'],[[0,'Ѿ',False],[2,'От',False]])
+            page.evaluate("""() => {
+                const text='ѿца славоу славꙋ';
+                const row={text,scan:89,suffix:'single_reading',model_id:'GPT-6',model_version:null,editorial:'none',
+                    annotationLines:[{start:0,end:text.length,region_kind:'body',spans:[{start:0,end:text.length,language:'cu',script:'Cyrl',uncertain:false}]}]};
+                agentIndex=async()=>({ref:'a'.repeat(40),volume:'1',entries:[row]});
+                annotatedIndex=async d=>d.entries;
+            }""")
+            page.locator('#searchOpen').click()
+            page.locator('#searchVolume').select_option('1')
+            page.locator('#searchFacets summary').click()
+            page.locator('#searchTextMode').select_option('historical')
+            page.locator('#query').fill('отца')
+            page.locator('#searchGo').click()
+            page.locator('#searchResults mark').wait_for()
+            self.assertEqual(page.locator('#searchResults mark').text_content(),'ѿца')
+            page.locator('#query').fill('славу')
+            page.locator('#searchGo').click()
+            page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('1 occurrences.')")
+            self.assertEqual(page.locator('#searchResults mark').all_text_contents(),['славꙋ'])
+            page.locator('#searchTextMode').select_option('historical-digraph')
+            page.locator('#searchGo').click()
+            page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('2 occurrences.')")
+            self.assertEqual(page.locator('#searchResults mark').all_text_contents(),['славоу','славꙋ'])
+            flagged=page.locator('#searchResults button').filter(has_text='Possible digraph uk (оу)')
+            self.assertEqual(flagged.count(),1)
+            self.assertEqual(flagged.locator('mark').text_content(),'славоу')
+            self.assertIn('conjectural',page.locator('#searchStatus').text_content())
             browser.close()
 
 if __name__ == '__main__':
