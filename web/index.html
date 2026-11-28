@@ -9837,10 +9837,14 @@ function historicalAccentSpan(span){
 function historicalAccentQuery(query,sensitive,options={ignoreAccents:true}){
   const segmenter=new Intl.Segmenter('und',{granularity:'grapheme'});
   const projection=accentProjection(query,segmenter,options),folded=projection.text.trim();
-  return {segmenter,options,queryDigraph:projection.digraphs.length>0,re:folded?queryRegex(folded,sensitive):null};
+  const conservativeOptions={...options,digraphUk:false};
+  const conservative=options.digraphUk?accentProjection(query,segmenter,conservativeOptions).text.trim():'';
+  return {segmenter,options,queryDigraph:projection.digraphs.length>0,
+          conservativeOptions,conservativeRe:conservative?queryRegex(conservative,sensitive):null,
+          re:folded?queryRegex(folded,sensitive):null};
 }
 function accentSearchMatches(row,query,sensitive,facets,prepared=historicalAccentQuery(query,sensitive)){
-  const {segmenter,re,options,queryDigraph}=prepared;
+  const {segmenter,re,options,queryDigraph,conservativeOptions,conservativeRe}=prepared;
   if(!re)return [];
   const hits=[];
   for(const line of row.annotationLines??[]){
@@ -9861,7 +9865,14 @@ function accentSearchMatches(row,query,sensitive,facets,prepared=historicalAccen
           continue;
         }
         const hit=Object.assign([original.slice(start,end)],{index:span.start+start});
-        if(queryDigraph||projection.digraphs.some(([a,b])=>a<end&&b>start))hit.possibleDigraph=true;
+        if(queryDigraph||projection.digraphs.some(([a,b])=>a<end&&b>start)){
+          // Mark only hits that actually require the speculative equivalence.
+          // Identical literal or conservative digraph matches remain ordinary.
+          const literalProjection=accentProjection(hit[0],segmenter,conservativeOptions).text;
+          if(conservativeRe)conservativeRe.lastIndex=0;
+          const exact=conservativeRe?.exec(literalProjection);
+          if(!exact||exact.index!==0||exact[0].length!==literalProjection.length)hit.possibleDigraph=true;
+        }
         hits.push(hit);
       }
     }
