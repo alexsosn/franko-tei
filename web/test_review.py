@@ -2337,7 +2337,7 @@ class ReviewSmoke(unittest.TestCase):
                     overlap:hits(mk('оѿ'),'от'),omega:hits(mk('ѡ о ω ѽ ѡ҃'),'о'),
                     conservative:hits(mk('славоу славꙋ'),'славу'),broad:hits(mk('славоу славꙋ'),'славу',broad),
                     marked:hits(mk('о҆у оу҆ оу҃'),'у',{...broad,ignoreAccents:true}),
-                    query:hits(mk('славу'),'славоу',broad),notDigraph:hits(mk('ѡꙋ'),'у',broad),
+                    query:hits(mk('славу'),'славоу',broad),literalDigraph:hits(mk('славоу'),'славоу',broad),notDigraph:hits(mk('ѡꙋ'),'у',broad),
                     uk:hits(mk('славоу','uk'),'славу',broad),
                     upper:hits(mk('Ѿ От ОТ'),'От')};
             }""",fixtures)
@@ -2350,6 +2350,7 @@ class ReviewSmoke(unittest.TestCase):
             self.assertEqual(result['broad'],[[0,'славоу',True],[7,'славꙋ',False]])
             self.assertEqual(result['marked'],[[0,'о҆у',True],[4,'оу҆',True]])
             self.assertEqual(result['query'],[[0,'славу',True]])
+            self.assertEqual(result['literalDigraph'],[[0,'славоу',False]])
             self.assertEqual(result['notDigraph'],[[1,'ꙋ',False]])
             self.assertEqual(result['uk'],[])
             self.assertEqual(result['upper'],[[0,'Ѿ',False],[2,'От',False]])
