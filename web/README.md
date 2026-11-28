@@ -111,8 +111,11 @@ remain distinct.
 sequence оу (and Оу/ОУ) as a possible digraph for у/У. This mode is
 intentionally broad, not a linguistic determination that every оу is
 one vowel. A hit relying on this assumption in either the query or the
-matched source is explicitly labelled "Possible digraph uk (оу)" and
-the status discloses conjectural equivalence. With Ignore accents enabled,
+matched source is explicitly labelled "Possible digraph uk (оу)" unless
+it also matches under the conservative profile. The status discloses
+conjectural equivalence. Like the other normalized profiles, this is a
+projection rather than a union of all literal hits: search literally
+when investigating individual components of a digraph. With Ignore accents enabled,
 о҆у and оу҆ can also match у; with surviving marks on either component
 the pair stays separate. Do not join across language spans or whitespace;
 do not manufacture a digraph by first folding omega or monograph uk.
