@@ -95,6 +95,35 @@ match славоу. No inferred digraph identification, omega or ot folding,
 or modernization of other historical letters is implemented. Combined
 expansion/orthography matching is still a follow-up.
 
+## Extended historical letter search (#481)
+
+In the same Search text selector, **Historical letters (uk, omega, ot)**
+also folds ordinary omega ѡ/Ѡ to о/О and unmarked ot ѿ/Ѿ to от/От.
+The capital ligature uses title case; case-sensitive search retains that
+distinction. A result must include the complete source grapheme: a
+query for т alone cannot match the internal т of ѿ. Omega with surviving
+marks retains those marks; ot with surviving marks stays literal because
+its attachment to either expanded letter is not established. Other
+omega characters (e.g. ѽ), numeral-related marks, and unrelated letters
+remain distinct.
+
+**Historical letters + possible оу** additionally treats the literal
+sequence оу (and Оу/ОУ) as a possible digraph for у/У. This mode is
+intentionally broad, not a linguistic determination that every оу is
+one vowel. A hit relying on this assumption in either the query or the
+matched source is explicitly labelled "Possible digraph uk (оу)" and
+the status discloses conjectural equivalence. With Ignore accents enabled,
+о҆у and оу҆ can also match у; with surviving marks on either component
+the pair stays separate. Do not join across language spans or whitespace;
+do not manufacture a digraph by first folding omega or monograph uk.
+These profiles preserve source text and offsets and use the same
+historical language and script restrictions. They do not reconstruct
+expanded abbreviations or combine expansion and orthography matching.
+See [Unicode TN41](https://www.unicode.org/notes/tn41/) and
+[Unicode chapter 7](https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-7/)
+for the encoding background; the search mappings are explicit project
+retrieval policies, not Unicode canonical equivalences.
+
 ## Historical spelling search roadmap
 
 See [historical orthography and search](../docs/historical-orthography-search.md)
