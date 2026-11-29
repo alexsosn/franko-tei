@@ -602,12 +602,12 @@ class ReviewSmoke(unittest.TestCase):
         for v, volume in data.items():
             for i, entry in enumerate(volume['entries']):
                 key = json.dumps(entry[:3], ensure_ascii=False, separators=(',', ':'))
-                studies = [x for x in refs.get(v, {}).get(key, []) if x['provider'] == 'Scholarship']
+                studies = [x for x in refs.get(v, {}).get(key, []) if x['provider'] == 'Scholarship' and x['id'].startswith('Brückner 1900')]
                 if studies:
                     self.assertEqual(len(studies), 1)
                     self.assertEqual(studies[0]['relation'], 'study')
                     found[v, i] = studies[0]
-        self.assertEqual(set(found), {('2', 16), ('2', 35), ('2', 107)})
+        self.assertEqual(set(found), {('2', 16), ('2', 35), ('2', 107), ('2', 116)})
         self.assertIn('hypothesis', found['2', 35]['evidence'])
         self.assertIn('not', found['2', 107]['evidence'])
         self.assertIn('fragment', found['2', 16]['evidence'])
@@ -621,7 +621,7 @@ class ReviewSmoke(unittest.TestCase):
             page.locator('#contentsVolume').select_option('2')
             page.locator('#contentsFilter').fill('Brückner 1900')
             rows = page.locator('#contentsEntries li:visible')
-            self.assertEqual(rows.count(), 3)
+            self.assertEqual(rows.count(), 4)
             row = rows.last
             row.locator('.contents-ref-toggle').click()
             detail = row.locator('.contents-ref-detail')
@@ -630,6 +630,51 @@ class ReviewSmoke(unittest.TestCase):
             self.assertFalse(row.locator('.contents-canonical').count())
             page.evaluate("setUILocale('uk')")
             self.assertIn('Наукове обговорення', detail.inner_text())
+            self.assertTrue(detail.is_visible())
+            browser.close()
+
+    def test_judas_sources_and_variant_scope(self):
+        import json
+        html = reader_html()
+        data = json.loads(html.split('const volumeContents = ', 1)[1].split(';\n', 1)[0])
+        refs = json.loads(html.split('const contentsWorkRefs = ', 1)[1].split(';\n', 1)[0])
+        def links(i):
+            key = json.dumps(data['2']['entries'][i][:3], ensure_ascii=False, separators=(',', ':'))
+            return refs['2'].get(key, [])
+        first = links(119)
+        second = links(120)
+        locators = [x for x in first if x['provider'] == 'Publication']
+        self.assertEqual(len(locators), 1)
+        self.assertEqual(locators[0]['relation'], 'earlier-publication')
+        self.assertEqual(locators[0]['kind'], 'publication-locator')
+        self.assertIn('107–109', locators[0]['evidence'])
+        self.assertIn('not yet collated', locators[0]['evidence'])
+        self.assertTrue(any(x['id'] == 'Istrin 1898, pp. 605–619' and x['relation'] == 'study' for x in first))
+        self.assertTrue(any(x['id'] == 'Klimova, Judas narrative' and x['relation'] == 'study' for x in second))
+        self.assertFalse(any(x['provider'] == 'Publication' or x['id'].startswith('Istrin 1898') for x in second))
+        for items in (first, second):
+            self.assertTrue(any(x['id'] == 'ECCA 678' and x['relation'] == 'candidate' for x in items))
+        self.assertTrue(any(x['id'] == 'Brückner 1900, p. 296' for x in links(116)))
+        self.assertFalse(any(x['id'].startswith('Brückner 1900') for x in links(117)))
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None, args=['--no-sandbox'])
+            page = browser.new_page(viewport={'width':320,'height':640})
+            page.route('https://**/*', lambda route: route.abort())
+            page.set_content(html)
+            page.evaluate("setUILocale('en')")
+            page.locator('#contentsOpen').click()
+            page.locator('#contentsVolume').select_option('2')
+            page.locator('#contentsFilter').fill('Drahomanov 1891')
+            rows = page.locator('#contentsEntries li:visible')
+            self.assertEqual(rows.count(), 1)
+            row = rows.first
+            row.locator('.contents-ref-toggle').click()
+            detail = row.locator('.contents-ref-detail')
+            self.assertIn('Publication locator', detail.inner_text())
+            self.assertIn('107–109', detail.inner_text())
+            self.assertFalse(row.locator('.contents-canonical').count())
+            page.evaluate("setUILocale('uk')")
+            self.assertIn('Джерело публікації', detail.inner_text())
             self.assertTrue(detail.is_visible())
             browser.close()
 
@@ -693,9 +738,9 @@ class ReviewSmoke(unittest.TestCase):
                 self.assertTrue(links)
                 for link in links:
                     self.assertIn(link['relation'], ('edition-match', 'work-family', 'candidate', 'earlier-publication', 'earlier-full-witness', 'study'))
-                    self.assertIn(link['provider'], ('e-Clavis', 'OCP', 'Franko', 'Scholarship'))
+                    self.assertIn(link['provider'], ('e-Clavis', 'OCP', 'Franko', 'Scholarship', 'Publication'))
                     self.assertTrue(link['title'] and link['id'] and link['evidence'])
-                    self.assertTrue(link['url'].startswith(('https://www.nasscal.com/e-clavis-christian-apocrypha/', 'https://pseudepigrapha.org/', 'https://www.i-franko.name/', 'https://archive.org/stream/archivfrslavis22berluoft/')))
+                    self.assertTrue(link['url'].startswith(('https://www.nasscal.com/e-clavis-christian-apocrypha/', 'https://pseudepigrapha.org/', 'https://www.i-franko.name/', 'https://archive.org/stream/archivfrslavis22berluoft/', 'https://archive.org/stream/archivfrslavis20berluoft/', 'https://azbyka.ru/otechnik/bibliog/slovar-knizhnikov-i-knizhnosti-drevnej-rusi/634', 'https://macedonia.kroraina.com/sbnu/sbnu_index.htm')))
         html = html.replace('updateMode();load();', 'updateMode();load=()=>{window.lastJump=[$(\'volume\').value,$(\'page\').value];};load();')
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None, args=['--no-sandbox'])
