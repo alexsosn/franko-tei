@@ -1,0 +1,85 @@
+{
+  "schema": "franko-icl-reread-visual-review-v1",
+  "comparison_commit": "d20dc22b57cbbbe7e8b26ce2def2f16a604a3c48",
+  "method": "Logically distinct same-context adversarial pass on already enlarged pinned source luma crops, after freezing first hypothesis and reading baseline; no independent reader or gold. Focus-specific observations, not whole-line correctness. Retain all original hypotheses and avoid corpus edits.",
+  "findings": [
+    {
+      "id": "L03",
+      "focus": "titlo placement",
+      "preference": "new",
+      "evidence": "The visible wave is centered above в, not к, in the enlarged left heading."
+    },
+    {
+      "id": "L05",
+      "focus": "въображеніе → въѡбраженїе",
+      "preference": "new",
+      "evidence": "The broad three-part omega after въ and two dots above the i-like letter are visible."
+    },
+    {
+      "id": "L07",
+      "focus": "Іс҃ → Їс҃",
+      "preference": "new",
+      "evidence": "Two dots above initial I-shaped glyph visible; exact historical encoding remains diplomatic convention dependent."
+    },
+    {
+      "id": "L08",
+      "focus": "Рꙋѳ → Ржѳ",
+      "preference": "old",
+      "evidence": "The middle crossed glyph resembles the one in Аввакꙋм and Варꙋх; reading ж is an unsupported contextual regression. Exact uk form needs human adjudication."
+    },
+    {
+      "id": "L09",
+      "focus": "Ψалтыр → Псалтыр",
+      "preference": "old",
+      "evidence": "A single psi-shaped letter is visible; two-letter Пс fails diplomatic fidelity. Cyrillic Ѱ vs Greek Ψ is a separate encoding decision."
+    },
+    {
+      "id": "L09",
+      "focus": "і҃ → г҃",
+      "preference": "uncertain",
+      "evidence": "Printed numeral appears gamma-like; sequence expects ten but numerical expectation alone cannot override shape."
+    },
+    {
+      "id": "L17",
+      "focus": "Исаія → Ісаїа",
+      "preference": "new",
+      "evidence": "Initial vertical I form is clearly different from printed И; other changes within word remain provisional."
+    },
+    {
+      "id": "L23",
+      "focus": "посланіе → послан'нїе",
+      "preference": "new",
+      "evidence": "Visible apostrophe-like mark between two n-shaped letters; exact mark encoding provisional."
+    },
+    {
+      "id": "R08",
+      "focus": "мд҃ → мѳ҃",
+      "preference": "uncertain",
+      "evidence": "Numeral second glyph resembles the curled nine form elsewhere; avoid silently changing the value before human check."
+    },
+    {
+      "id": "R08",
+      "focus": "и́ → й",
+      "preference": "uncertain",
+      "evidence": "A curved mark is present over и; cannot determine breve vs breathing/other mark from this evidence alone."
+    },
+    {
+      "id": "R14",
+      "focus": "Єѵгл҃ія → Єѵ҃глїѧ",
+      "preference": "new",
+      "evidence": "Supralinear wave centered above ѵ-like glyph, not л; dotted i-like form visible; final letter not adjudicated."
+    },
+    {
+      "id": "R04",
+      "focus": "приняла → принѧла",
+      "preference": "uncertain",
+      "evidence": "Glyph reading looks plausible but no independent alignment with approved ꙗ/ѧ specimens on this page; no corpus edit."
+    },
+    {
+      "id": "R05",
+      "focus": "Цр҃ковь → Цр҃ковъ",
+      "preference": "uncertain",
+      "evidence": "Final sign looks ъ-like; old/new distinction requires independent check."
+    }
+  ]
+}
