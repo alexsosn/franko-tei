@@ -2341,5 +2341,87 @@ class ReviewSmoke(unittest.TestCase):
             self.assertIn('requires a published reading index',page.locator('#searchStatus').text_content())
             browser.close()
 
+
+    def test_extended_historical_graphemes(self):
+        import json
+        root = Path(__file__).resolve().parents[1]
+        fixtures = []
+        for v,scan,line_id,q,expected in (
+                (1,127,'enoch-flood-l005','оттрынуша','ѿтрынуша'),
+                (3,130,'thecla-passion-line-01','они','ѡни'),
+                (3,130,'thecla-passion-line-06','славу','славоу'),
+                (5,130,'body-1-line-09','отца','ѿца')):
+            d=json.loads((root/f'pilot/vol{v}_scan{scan:05d}_single_reading.json').read_text(encoding='utf-8'))
+            l=next(l for r in d['reading']['regions'] for l in r['lines'] if l['id']==line_id)
+            fixtures.append([l,q,expected])
+        html=reader_html().replace('updateMode();load();','updateMode();load=()=>{};load();')
+        with sync_playwright() as p:
+            browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None,args=['--no-sandbox'])
+            page=browser.new_page(viewport={'width':390,'height':844})
+            page.route('**/*',lambda route:route.abort())
+            page.set_content(html)
+            result=page.evaluate(r"""(fixtures)=>{
+                const opts={ignoreAccents:false,ukAliases:true,letterAliases:true,digraphUk:false};
+                const mk=(text,language='cu',script='Cyrl')=>({text,annotationLines:[
+                    {start:0,end:text.length,region_kind:'body',spans:[{start:0,end:text.length,language,script,uncertain:false}]}]});
+                const hits=(row,q,o=opts)=>accentSearchMatches(row,q,true,{},historicalAccentQuery(q,true,o))
+                    .map(m=>[m.index,m[0],Boolean(m.possibleDigraph)]);
+                const broad={...opts,digraphUk:true};
+                const real=fixtures.map(([line,q,expected])=>{
+                    const cp=[0];for(const c of line.text)cp.push(cp.at(-1)+c.length);
+                    const row={text:line.text,annotationLines:[{region_kind:'body',
+                        spans:line.language_spans.map(s=>({...s,start:cp[s.start],end:cp[s.end]}))}]};
+                    return hits(row,q,expected==='славоу'?broad:opts).some(([i,m])=>m===expected&&line.text.slice(i,i+m.length)===m);
+                });
+                return {real,ot:hits(mk('😀ѿ от ѿ҃'),'от'),partial:hits(mk('ѿ т'),'т'),
+                    overlap:hits(mk('оѿ'),'от'),omega:hits(mk('ѡ о ω ѽ ѡ҃'),'о'),
+                    conservative:hits(mk('славоу славꙋ'),'славу'),broad:hits(mk('славоу славꙋ'),'славу',broad),
+                    marked:hits(mk('о҆у оу҆ оу҃'),'у',{...broad,ignoreAccents:true}),
+                    query:hits(mk('славу'),'славоу',broad),literalDigraph:hits(mk('славоу'),'славоу',broad),notDigraph:hits(mk('ѡꙋ'),'у',broad),
+                    uk:hits(mk('славоу','uk'),'славу',broad),
+                    upper:hits(mk('Ѿ От ОТ'),'От')};
+            }""",fixtures)
+            self.assertEqual(result['real'],[True,True,True,True])
+            self.assertEqual(result['ot'],[[2,'ѿ',False],[4,'от',False]])
+            self.assertEqual(result['partial'],[[2,'т',False]])
+            self.assertEqual(result['overlap'],[[1,'ѿ',False]])
+            self.assertEqual(result['omega'],[[0,'ѡ',False],[2,'о',False]])
+            self.assertEqual(result['conservative'],[[7,'славꙋ',False]])
+            self.assertEqual(result['broad'],[[0,'славоу',True],[7,'славꙋ',False]])
+            self.assertEqual(result['marked'],[[0,'о҆у',True],[4,'оу҆',True]])
+            self.assertEqual(result['query'],[[0,'славу',True]])
+            self.assertEqual(result['literalDigraph'],[[0,'славоу',False]])
+            self.assertEqual(result['notDigraph'],[[1,'ꙋ',False]])
+            self.assertEqual(result['uk'],[])
+            self.assertEqual(result['upper'],[[0,'Ѿ',False],[2,'От',False]])
+            page.evaluate("""() => {
+                const text='ѿца славоу славꙋ';
+                const row={text,scan:89,suffix:'single_reading',model_id:'GPT-6',model_version:null,editorial:'none',
+                    annotationLines:[{start:0,end:text.length,region_kind:'body',spans:[{start:0,end:text.length,language:'cu',script:'Cyrl',uncertain:false}]}]};
+                agentIndex=async()=>({ref:'a'.repeat(40),volume:'1',entries:[row]});
+                annotatedIndex=async d=>d.entries;
+            }""")
+            page.locator('#searchOpen').click()
+            page.locator('#searchVolume').select_option('1')
+            page.locator('#searchFacets summary').click()
+            page.locator('#searchTextMode').select_option('historical')
+            page.locator('#query').fill('отца')
+            page.locator('#searchGo').click()
+            page.locator('#searchResults mark').wait_for()
+            self.assertEqual(page.locator('#searchResults mark').text_content(),'ѿца')
+            page.locator('#query').fill('славу')
+            page.locator('#searchGo').click()
+            page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('1 occurrences.')")
+            self.assertEqual(page.locator('#searchResults mark').all_text_contents(),['славꙋ'])
+            page.locator('#searchTextMode').select_option('historical-digraph')
+            page.locator('#searchGo').click()
+            page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('2 occurrences.')")
+            self.assertEqual(page.locator('#searchResults mark').all_text_contents(),['славоу','славꙋ'])
+            flagged=page.locator('#searchResults button').filter(has_text='Possible digraph uk (оу)')
+            self.assertEqual(flagged.count(),1)
+            self.assertEqual(flagged.locator('mark').text_content(),'славоу')
+            self.assertIn('conjectural',page.locator('#searchStatus').text_content())
+            browser.close()
+
 if __name__ == '__main__':
     unittest.main()
