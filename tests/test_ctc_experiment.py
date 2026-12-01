@@ -41,6 +41,12 @@ class CTCExperiment(unittest.TestCase):
         self.assertEqual(greedy(z, 'аб'), 'ааб')
         self.assertEqual(beam(z, 'аб')[0]['text'], 'ааб')
 
+    def test_short_beam_excludes_impossible_paths(self):
+        z = torch.zeros(2, 3).log_softmax(-1)
+        candidates = beam(z, 'аб', width=100, k=100)
+        self.assertEqual({x['text'] for x in candidates}, {'', 'а', 'б', 'аб', 'ба'})
+        self.assertTrue(all(math.isfinite(x['log_score']) for x in candidates))
+
     def test_model_variable_width(self):
         m = Model(4, 3).eval()
         with torch.no_grad():
