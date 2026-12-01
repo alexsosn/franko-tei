@@ -97,7 +97,8 @@ def beam(z,vocab,width=8,k=5):
                     nxt[p][1]=np.logaddexp(nxt[p][1],n+frame[c])
                     nxt[q][1]=np.logaddexp(nxt[q][1],b+frame[c])
                 else: nxt[q][1]=np.logaddexp(nxt[q][1],total+frame[c])
-        states=dict(sorted(nxt.items(),key=lambda x:np.logaddexp(*x[1]),reverse=True)[:width])
+        states=dict(sorted((x for x in nxt.items() if np.isfinite(np.logaddexp(*x[1]))),
+                           key=lambda x:np.logaddexp(*x[1]),reverse=True)[:width])
     out=[]; seen=set()
     for p,s in states.items():
         t=normalize(''.join(vocab[c-1] for c in p))
@@ -166,7 +167,7 @@ def load_samples(repo, assets):
 
 def train(groups, epochs=20, seed=47):
     torch.set_num_threads(2); torch.manual_seed(seed); random.seed(seed)
-    tr=groups['train']; dev=groups['dev']; test=groups['test']
+    tr=list(groups['train']); dev=groups['dev']
     v=''.join(sorted(set(''.join(s for _,_,s in tr))))
     bv=''.join(sorted(set(''.join(base(s) for _,_,s in tr))))
     model=Model(len(v),len(bv)); opt=torch.optim.AdamW(model.parameters(),lr=.001)
