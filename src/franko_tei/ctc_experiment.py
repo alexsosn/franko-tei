@@ -6,6 +6,7 @@ import argparse
 from collections import defaultdict
 import hashlib
 import json
+import math
 from pathlib import Path
 import random
 import unicodedata as U
@@ -47,6 +48,67 @@ def prep(im, height=48):
     width = max(2, round(im.width * height / im.height))
     resized = Image.fromarray(ink).resize((width,height), Image.Resampling.BILINEAR)
     return torch.from_numpy(np.array(resized, dtype=np.float32))[None,None]
+
+
+def augment(x, rng):
+    """Preserve all source ink: horizontal compression + zero padding, no wrap."""
+    w=x.shape[-1]
+    nw=max(2,round(w*rng.uniform(.94,1.0)))
+    left=rng.randint(0,w-nw)
+    z=nn.functional.interpolate(x,size=(x.shape[-2],nw),mode='bilinear',align_corners=False)
+    z=nn.functional.pad(z,(left,w-nw-left))
+    return (z*rng.uniform(.85,1.15)+rng.uniform(0,.06)).clamp(0,1)
+
+
+def align(z, text, vocab):
+    """CTC Viterbi path and exact sequence likelihood; frame spans, not glyph boxes."""
+    if z.ndim!=2 or len(z)==0 or z.shape[1]!=len(vocab)+1:
+        raise ValueError('invalid CTC emission shape')
+    if not torch.isfinite(z).all(): raise ValueError('nonfinite emissions')
+    if any(c not in vocab for c in text) or len(z)<minimum_frames(text):
+        raise ValueError('unsupported or infeasible alignment')
+    labels=[0]
+    for c in text: labels.extend((vocab.index(c)+1,0))
+    labels=np.array(labels,dtype=np.int64)
+    emissions=z.detach().cpu().double().numpy()
+    T,S=len(z),len(labels)
+    scores=np.full(S,-np.inf)
+    scores[0]=emissions[0,0]
+    if S>1: scores[1]=emissions[0,labels[1]]
+    back=np.zeros((T,S),dtype=np.int8)
+    skip=np.zeros(S,dtype=bool)
+    skip[2:]=(labels[2:]!=0)&(labels[2:]!=labels[:-2])
+    for t in range(1,T):
+        step=np.full(S,-np.inf); step[1:]=scores[:-1]
+        jump=np.full(S,-np.inf); jump[2:]=scores[:-2]; jump[~skip]=-np.inf
+        opts=np.stack((scores,step,jump))
+        best=opts.argmax(axis=0)
+        back[t]=best
+        scores=opts[best,np.arange(S)]+emissions[t,labels]
+    state=S-1
+    if S>1 and scores[S-2]>scores[state]: state=S-2
+    score=float(scores[state])
+    if not math.isfinite(score): raise ValueError('no alignment path')
+    path=[state]
+    for t in range(T-1,0,-1):
+        state-=int(back[t,state]); path.append(state)
+    path.reverse()
+    spans=[]
+    for i,c in enumerate(text):
+        hits=[t for t,v in enumerate(path) if v==2*i+1]
+        if not hits: raise ValueError('missing symbol in Viterbi path')
+        spans.append({'symbol':c,'start':hits[0],'end':hits[-1]+1})
+    exact=float(-loss_for(z[:,None,:].detach().cpu().double(),text,vocab))
+    return {'spans':spans,'viterbi_log_score':score,'log_likelihood':exact}
+
+
+def native_anchor(start,end,frames,bbox):
+    """Approximate proportional frame interval within the original line rectangle."""
+    x,y,w,h=bbox
+    if not 0<=start<end<=frames or min(w,h,frames)<=0 or min(x,y)<0:
+        raise ValueError('invalid frame interval or rectangle')
+    left=start*w//frames; right=(end*w+frames-1)//frames
+    return [x+left,y,right-left,h]
 
 
 class Model(nn.Module):
@@ -165,9 +227,9 @@ def load_samples(repo, assets):
     return out,doc['hitl']
 
 
-def train(groups, epochs=20, seed=47):
+def train(groups, epochs=20, seed=47, augmentation=False):
     torch.set_num_threads(2); torch.manual_seed(seed); random.seed(seed)
-    tr=list(groups['train']); dev=groups['dev']
+    tr=list(groups['train']); dev=groups['dev']; rng=random.Random(seed+1)
     v=''.join(sorted(set(''.join(s for _,_,s in tr))))
     bv=''.join(sorted(set(''.join(base(s) for _,_,s in tr))))
     model=Model(len(v),len(bv)); opt=torch.optim.AdamW(model.parameters(),lr=.001)
@@ -182,6 +244,17 @@ def train(groups, epochs=20, seed=47):
                 if beams:
                     row['full_candidates']=beam(z[:,0],v)
                     row['base_candidates']=beam(b[:,0],bv)
+                    for key,em,alphabet in [('full_candidates',z[:,0],v),('base_candidates',b[:,0],bv)]:
+                        for c in row[key]:
+                            # Candidate-only alignment, never force-align test reference.
+                            if any(ch not in alphabet for ch in c['text']) or minimum_frames(c['text'])>len(em):
+                                c['alignment_status']='normalized_candidate_not_alignable'
+                                continue
+                            a=align(em,c['text'],alphabet)
+                            for span in a['spans']:
+                                if r.get('bbox_xywh'):
+                                    span['approximate_bbox_xywh']=native_anchor(span['start'],span['end'],len(em),r['bbox_xywh'])
+                            c['alignment']=a
                 rows.append(row)
         return rows
     def scores(rs):
@@ -190,7 +263,7 @@ def train(groups, epochs=20, seed=47):
     for ep in range(1,epochs+1):
         model.train(); random.shuffle(tr); ls=[]
         for _,x,s in tr:
-            z,b=model(x)
+            z,b=model(augment(x,rng) if augmentation else x)
             l=loss_for(z,s,v)/max(1,len(s))+.35*loss_for(b,base(s),bv)/max(1,len(base(s)))
             if not torch.isfinite(l): raise ValueError('nonfinite loss')
             opt.zero_grad(); l.backward(); nn.utils.clip_grad_norm_(model.parameters(),5); opt.step(); ls.append(float(l.detach()))
@@ -206,25 +279,27 @@ def train(groups, epochs=20, seed=47):
         output[name]={'lines':rs,'full_head':scores(rs),
                       'base_head':metrics([base(r['reference']) for r in rs],[r['base'] for r in rs])}
     return model,{'vocab':v,'base_vocab':bv,'best_epoch':best_ep,'history':hist,'splits':output,
-                  'parameters':sum(p.numel() for p in model.parameters()),'seed':seed}
+                  'parameters':sum(p.numel() for p in model.parameters()),'seed':seed,'augmentation':augmentation}
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--repo',type=Path,default=Path('.'))
     p.add_argument('--assets',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
-    p.add_argument('--epochs',type=int,default=20);a=p.parse_args()
+    p.add_argument('--epochs',type=int,default=20)
+    p.add_argument('--augment',action='store_true');a=p.parse_args()
     if a.epochs<1: p.error('epochs must be positive')
     groups,chain=load_samples(a.repo,a.assets)
     if a.output.exists(): p.error('output already exists')
     a.output.mkdir(parents=True)
     print('HITL split', {k:len(v) for k,v in groups.items()},flush=True)
-    model,report=train(groups,a.epochs)
+    model,report=train(groups,a.epochs,augmentation=a.augment)
     ck=a.output/'model.pt';torch.save({'model':model.state_dict(),'vocab':report['vocab'],'base_vocab':report['base_vocab']},ck)
     report.update(atlas_chain=chain,assignment=SPLIT,checkpoint_sha256=digest(ck),
                   scope='retrospective user-reviewed partial pages; estimated boxes; no corpus promotion',
                   preprocessing='NFC whitespace collapse; grayscale aspect-preserving 48px; exact estimated bbox')
     (a.output/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
     print(json.dumps({k:v['full_head'] for k,v in report['splits'].items()}),flush=True)
+    print(json.dumps({'best_epoch':report['best_epoch'],'parameters':report['parameters'],'augmentation':report['augmentation'],'base_heads':{k:v['base_head'] for k,v in report['splits'].items()}},ensure_ascii=False),flush=True)
 
 
 if __name__=='__main__': main()
