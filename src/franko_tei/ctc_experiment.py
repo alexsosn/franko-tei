@@ -9,6 +9,7 @@ import json
 import math
 from pathlib import Path
 import random
+import re
 import unicodedata as U
 
 import numpy as np
@@ -282,12 +283,81 @@ def train(groups, epochs=20, seed=47, augmentation=False):
                   'parameters':sum(p.numel() for p in model.parameters()),'seed':seed,'augmentation':augmentation}
 
 
+def validate_target(target):
+    """Only explicit image geometry: reject references, labels and known splits."""
+    keys={'schema','source','asset_commit','image_path','image_sha256','width','height','lines'}
+    if not isinstance(target,dict) or set(target)!=keys or target['schema']!='franko-ctc-image-only-target-v1':
+        raise ValueError('invalid image-only target schema')
+    match=re.fullmatch(r'(I|II|III|IV|V)/([1-9][0-9]*)',target['source'])
+    if not match or target['source'] in SPLIT or target['source'] in RESERVED:
+        raise ValueError('invalid or previously reserved target')
+    vol=('I','II','III','IV','V').index(match[1])+1
+    if target['image_path']!=f'vol{vol}/page-{int(match[2]):05d}.jpg':
+        raise ValueError('target path mismatch')
+    if not re.fullmatch(r'[0-9a-f]{40}',target['asset_commit']) or not re.fullmatch(r'[0-9a-f]{64}',target['image_sha256']):
+        raise ValueError('invalid source digest')
+    w,h=target['width'],target['height']
+    if any(type(n) is not int or n<=0 for n in (w,h)): raise ValueError('invalid dimensions')
+    if not isinstance(target['lines'],list) or not target['lines']: raise ValueError('no target lines')
+    seen=set()
+    for row in target['lines']:
+        if not isinstance(row,dict) or set(row)!={'id','bbox_xywh'} or not re.fullmatch(r'[a-zA-Z0-9_-]+',row['id']) or row['id'] in seen:
+            raise ValueError('invalid or duplicate line ID or unexpected label')
+        seen.add(row['id'])
+        box=row['bbox_xywh']
+        if not isinstance(box,list) or len(box)!=4 or any(type(n) is not int for n in box):
+            raise ValueError('invalid rectangle')
+        x,y,bw,bh=box
+        if min(x,y)<0 or min(bw,bh)<=0 or x+bw>w or y+bh>h:
+            raise ValueError('rectangle outside target image')
+    return target
+
+
+def image_only_prediction(model,x,v,bv,r):
+    model.eval()
+    with torch.inference_mode():
+        z,b=model(x)
+        row={'id':r['id'],'bbox_xywh':r['bbox_xywh'],'status':'ocr_unchecked',
+             'full':greedy(z[:,0],v),'base':greedy(b[:,0],bv)}
+        for key,em,alphabet in [('full_candidates',z[:,0],v),('base_candidates',b[:,0],bv)]:
+            row[key]=beam(em,alphabet)
+            for c in row[key]:
+                if any(ch not in alphabet for ch in c['text']) or minimum_frames(c['text'])>len(em):
+                    c['alignment_status']='normalized_candidate_not_alignable'
+                    continue
+                a=align(em,c['text'],alphabet)
+                for span in a['spans']:
+                    span['approximate_bbox_xywh']=native_anchor(span['start'],span['end'],len(em),r['bbox_xywh'])
+                c['alignment']=a
+    return row
+
+
+def predict_target(model,report,target,assets):
+    validate_target(target)
+    p=assets/target['image_path']
+    if digest(p)!=target['image_sha256']: raise ValueError('target image digest mismatch')
+    with Image.open(p) as im:
+        if im.size!=(target['width'],target['height']): raise ValueError('target dimension mismatch')
+        rows=[]
+        for r in target['lines']:
+            x,y,w,h=r['bbox_xywh']
+            rows.append(image_only_prediction(model,prep(im.crop((x,y,x+w,y+h))),
+                                              report['vocab'],report['base_vocab'],r))
+    return {'schema':'franko-ctc-image-only-evidence-v1','target':target,
+            'checkpoint_sha256':report['checkpoint_sha256'],'atlas_chain':report['atlas_chain'],
+            'best_epoch':report['best_epoch'],'augmentation':report['augmentation'],
+            'scope':'advisory image-only proposals, no reference or prior OCR read; approximate geometry',
+            'lines':rows}
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--repo',type=Path,default=Path('.'))
     p.add_argument('--assets',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--epochs',type=int,default=20)
-    p.add_argument('--augment',action='store_true');a=p.parse_args()
+    p.add_argument('--augment',action='store_true')
+    p.add_argument('--target',type=Path,help='optional image-only target manifest');a=p.parse_args()
     if a.epochs<1: p.error('epochs must be positive')
+    target=validate_target(json.loads(a.target.read_text())) if a.target else None
     groups,chain=load_samples(a.repo,a.assets)
     if a.output.exists(): p.error('output already exists')
     a.output.mkdir(parents=True)
@@ -298,6 +368,10 @@ def main():
                   scope='retrospective user-reviewed partial pages; estimated boxes; no corpus promotion',
                   preprocessing='NFC whitespace collapse; grayscale aspect-preserving 48px; exact estimated bbox')
     (a.output/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+    if target is not None:
+        evidence=predict_target(model,report,target,a.assets)
+        (a.output/'target-evidence.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+        print(json.dumps({'target_evidence':[{k:r[k] for k in ('id','full','base')} for r in evidence['lines']]},ensure_ascii=False),flush=True)
     print(json.dumps({k:v['full_head'] for k,v in report['splits'].items()}),flush=True)
     print(json.dumps({'best_epoch':report['best_epoch'],'parameters':report['parameters'],'augmentation':report['augmentation'],'base_heads':{k:v['base_head'] for k,v in report['splits'].items()}},ensure_ascii=False),flush=True)
 
