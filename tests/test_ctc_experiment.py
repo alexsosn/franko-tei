@@ -65,6 +65,39 @@ class CTCExperiment(unittest.TestCase):
         with self.assertRaises(ValueError): split_rows([r], {'III/195':'test','III/196':'train'})
         with self.assertRaises(ValueError): split_rows([dict(r,source='III/134')], {'III/134':'train'})
 
+    def test_augmentation_is_seeded_and_does_not_wrap(self):
+        from franko_tei.ctc_experiment import augment
+        import random
+        x=torch.zeros(1,1,48,100)
+        x[..., :5]=1
+        a=augment(x,random.Random(42))
+        b=augment(x,random.Random(42))
+        self.assertTrue(torch.equal(a,b))
+        self.assertEqual(a.shape,x.shape)
+        self.assertTrue(torch.equal(x[..., :5],torch.ones_like(x[..., :5])))
+        self.assertLess(float(a[..., -10:].max()), .15)
+        self.assertGreater(float(a[..., :12].max()), .65)
+
+    def test_alignment_repeats_and_combining(self):
+        from franko_tei.ctc_experiment import align
+        z=torch.full((6,4),-30.)
+        for i,c in enumerate([1,0,1,2,0,3]): z[i,c]=0.
+        z=z.log_softmax(-1)
+        a=align(z,'аа҃б','а҃б')
+        self.assertEqual([(x['symbol'],x['start'],x['end']) for x in a['spans']],
+                         [('а',0,1),('а',2,3),('҃',3,4),('б',5,6)])
+        self.assertTrue(math.isfinite(a['log_likelihood']))
+        self.assertLessEqual(a['viterbi_log_score'],a['log_likelihood']+1e-5)
+        with self.assertRaises(ValueError): align(z,'ѳ','а҃б')
+        with self.assertRaises(ValueError): align(z[:2],'аа','а҃б')
+        self.assertEqual(align(z,'','а҃б')['spans'],[])
+
+    def test_native_anchor_bounds(self):
+        from franko_tei.ctc_experiment import native_anchor
+        self.assertEqual(native_anchor(0,1,50,[100,200,101,35]),[100,200,3,35])
+        self.assertEqual(native_anchor(49,50,50,[100,200,101,35]),[198,200,3,35])
+        with self.assertRaises(ValueError): native_anchor(1,51,50,[100,200,101,35])
+
     def test_metrics(self):
         d=metrics(['ѡ҆.','аа'],['о.','а'])
         self.assertEqual((d['full']['errors'],d['full']['chars']),(3,5))
