@@ -12,6 +12,10 @@ jobs:
   retrospective:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [plain, augmented]
     env:
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
@@ -36,11 +40,16 @@ jobs:
             curl --fail --location --retry 2 --silent --show-error "$BASE/$p" -o "real-images/$p"
           done
       - name: Train from reviewed full-line references and evaluate page split
-        run: python -m franko_tei.ctc_experiment --assets real-images --output ctc-local --epochs 20
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          args=()
+          if [[ "$MODE" == augmented ]]; then args+=(--augment); fi
+          python -m franko_tei.ctc_experiment --assets real-images --output ctc-local --epochs 80 "${args[@]}"
       - name: Preserve text report only
         uses: actions/upload-artifact@v4
         with:
-          name: franko-ctc-retrospective-report
+          name: franko-ctc-retrospective-${{ matrix.mode }}-80
           path: ctc-local/report.json
           retention-days: 7
           if-no-files-found: error
