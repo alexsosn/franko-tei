@@ -1,0 +1,704 @@
+{
+  "schema": "franko-ctc-first-retrospective-result-v1",
+  "workflow_run": 46740949891,
+  "job": 142977650467,
+  "head": "fc25ac4dbaf40454f377189567ad9f686285a447",
+  "report_artifact": {
+    "id": 15538466230,
+    "sha256": "71dcb84283e69e32538c91633311fddbed7dba99f3dcd2558346b7ef23702b58",
+    "note": "Text-only ZIP, temporary retention. Summary extracted from actual job logs, not entire artifact."
+  },
+  "split": {
+    "train": 58,
+    "dev": 17,
+    "test": 18
+  },
+  "best_epoch": 19,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 12.206072371581506,
+      "dev": {
+        "full": {
+          "errors": 972,
+          "chars": 972,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "base": {
+          "errors": 877,
+          "chars": 877,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "letters": {
+          "errors": 663,
+          "chars": 663,
+          "CER": 1,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 2,
+      "loss": 5.367775160690834,
+      "dev": {
+        "full": {
+          "errors": 972,
+          "chars": 972,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "base": {
+          "errors": 877,
+          "chars": 877,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "letters": {
+          "errors": 663,
+          "chars": 663,
+          "CER": 1,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 3,
+      "loss": 5.1410247457438505,
+      "dev": {
+        "full": {
+          "errors": 972,
+          "chars": 972,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "base": {
+          "errors": 877,
+          "chars": 877,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "letters": {
+          "errors": 663,
+          "chars": 663,
+          "CER": 1,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 4,
+      "loss": 5.100054461380531,
+      "dev": {
+        "full": {
+          "errors": 972,
+          "chars": 972,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "base": {
+          "errors": 877,
+          "chars": 877,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "letters": {
+          "errors": 663,
+          "chars": 663,
+          "CER": 1,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 5,
+      "loss": 5.035972077271034,
+      "dev": {
+        "full": {
+          "errors": 972,
+          "chars": 972,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "base": {
+          "errors": 877,
+          "chars": 877,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "letters": {
+          "errors": 663,
+          "chars": 663,
+          "CER": 1,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 6,
+      "loss": 4.962133621347362,
+      "dev": {
+        "full": {
+          "errors": 972,
+          "chars": 972,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "base": {
+          "errors": 877,
+          "chars": 877,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "letters": {
+          "errors": 663,
+          "chars": 663,
+          "CER": 1,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 7,
+      "loss": 4.963747550701273,
+      "dev": {
+        "full": {
+          "errors": 972,
+          "chars": 972,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "base": {
+          "errors": 877,
+          "chars": 877,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "letters": {
+          "errors": 663,
+          "chars": 663,
+          "CER": 1,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 8,
+      "loss": 4.873345695692917,
+      "dev": {
+        "full": {
+          "errors": 972,
+          "chars": 972,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "base": {
+          "errors": 877,
+          "chars": 877,
+          "CER": 1,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "letters": {
+          "errors": 663,
+          "chars": 663,
+          "CER": 1,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 9,
+      "loss": 4.851964827241568,
+      "dev": {
+        "full": {
+          "errors": 969,
+          "chars": 972,
+          "CER": 0.9969135802469136,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "base": {
+          "errors": 874,
+          "chars": 877,
+          "CER": 0.9965792474344356,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "letters": {
+          "errors": 663,
+          "chars": 663,
+          "CER": 1,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 10,
+      "loss": 4.754837776052541,
+      "dev": {
+        "full": {
+          "errors": 969,
+          "chars": 972,
+          "CER": 0.9969135802469136,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "base": {
+          "errors": 874,
+          "chars": 877,
+          "CER": 0.9965792474344356,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "letters": {
+          "errors": 663,
+          "chars": 663,
+          "CER": 1,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 11,
+      "loss": 4.6079214688005115,
+      "dev": {
+        "full": {
+          "errors": 969,
+          "chars": 972,
+          "CER": 0.9969135802469136,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "base": {
+          "errors": 874,
+          "chars": 877,
+          "CER": 0.9965792474344356,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "letters": {
+          "errors": 663,
+          "chars": 663,
+          "CER": 1,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 12,
+      "loss": 4.353530797465094,
+      "dev": {
+        "full": {
+          "errors": 943,
+          "chars": 972,
+          "CER": 0.970164609053498,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "base": {
+          "errors": 876,
+          "chars": 877,
+          "CER": 0.9988597491448119,
+          "word_errors": 164,
+          "words": 164,
+          "WER": 1
+        },
+        "letters": {
+          "errors": 663,
+          "chars": 663,
+          "CER": 1,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 13,
+      "loss": 3.974094000355951,
+      "dev": {
+        "full": {
+          "errors": 880,
+          "chars": 972,
+          "CER": 0.9053497942386831,
+          "word_errors": 162,
+          "words": 164,
+          "WER": 0.9878048780487805
+        },
+        "base": {
+          "errors": 816,
+          "chars": 877,
+          "CER": 0.9304446978335233,
+          "word_errors": 160,
+          "words": 164,
+          "WER": 0.975609756097561
+        },
+        "letters": {
+          "errors": 640,
+          "chars": 663,
+          "CER": 0.9653092006033183,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 14,
+      "loss": 3.2765835975778512,
+      "dev": {
+        "full": {
+          "errors": 628,
+          "chars": 972,
+          "CER": 0.6460905349794238,
+          "word_errors": 157,
+          "words": 164,
+          "WER": 0.9573170731707317
+        },
+        "base": {
+          "errors": 551,
+          "chars": 877,
+          "CER": 0.6282782212086659,
+          "word_errors": 156,
+          "words": 164,
+          "WER": 0.9512195121951219
+        },
+        "letters": {
+          "errors": 465,
+          "chars": 663,
+          "CER": 0.7013574660633484,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 15,
+      "loss": 2.4090461114357256,
+      "dev": {
+        "full": {
+          "errors": 542,
+          "chars": 972,
+          "CER": 0.5576131687242798,
+          "word_errors": 154,
+          "words": 164,
+          "WER": 0.9390243902439024
+        },
+        "base": {
+          "errors": 466,
+          "chars": 877,
+          "CER": 0.5313568985176739,
+          "word_errors": 148,
+          "words": 164,
+          "WER": 0.9024390243902439
+        },
+        "letters": {
+          "errors": 387,
+          "chars": 663,
+          "CER": 0.583710407239819,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 16,
+      "loss": 1.722345066481623,
+      "dev": {
+        "full": {
+          "errors": 470,
+          "chars": 972,
+          "CER": 0.4835390946502058,
+          "word_errors": 154,
+          "words": 164,
+          "WER": 0.9390243902439024
+        },
+        "base": {
+          "errors": 392,
+          "chars": 877,
+          "CER": 0.4469783352337514,
+          "word_errors": 148,
+          "words": 164,
+          "WER": 0.9024390243902439
+        },
+        "letters": {
+          "errors": 316,
+          "chars": 663,
+          "CER": 0.4766214177978884,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 17,
+      "loss": 1.2794509715047375,
+      "dev": {
+        "full": {
+          "errors": 489,
+          "chars": 972,
+          "CER": 0.5030864197530864,
+          "word_errors": 151,
+          "words": 164,
+          "WER": 0.9207317073170732
+        },
+        "base": {
+          "errors": 415,
+          "chars": 877,
+          "CER": 0.4732041049030787,
+          "word_errors": 143,
+          "words": 164,
+          "WER": 0.8719512195121951
+        },
+        "letters": {
+          "errors": 339,
+          "chars": 663,
+          "CER": 0.5113122171945701,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 18,
+      "loss": 0.984756535497205,
+      "dev": {
+        "full": {
+          "errors": 531,
+          "chars": 972,
+          "CER": 0.5462962962962963,
+          "word_errors": 151,
+          "words": 164,
+          "WER": 0.9207317073170732
+        },
+        "base": {
+          "errors": 453,
+          "chars": 877,
+          "CER": 0.5165336374002281,
+          "word_errors": 148,
+          "words": 164,
+          "WER": 0.9024390243902439
+        },
+        "letters": {
+          "errors": 384,
+          "chars": 663,
+          "CER": 0.579185520361991,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 19,
+      "loss": 0.790804762778611,
+      "dev": {
+        "full": {
+          "errors": 369,
+          "chars": 972,
+          "CER": 0.37962962962962965,
+          "word_errors": 143,
+          "words": 164,
+          "WER": 0.8719512195121951
+        },
+        "base": {
+          "errors": 285,
+          "chars": 877,
+          "CER": 0.3249714937286203,
+          "word_errors": 130,
+          "words": 164,
+          "WER": 0.7926829268292683
+        },
+        "letters": {
+          "errors": 222,
+          "chars": 663,
+          "CER": 0.334841628959276,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    },
+    {
+      "epoch": 20,
+      "loss": 0.6881897387833431,
+      "dev": {
+        "full": {
+          "errors": 398,
+          "chars": 972,
+          "CER": 0.4094650205761317,
+          "word_errors": 143,
+          "words": 164,
+          "WER": 0.8719512195121951
+        },
+        "base": {
+          "errors": 314,
+          "chars": 877,
+          "CER": 0.3580387685290764,
+          "word_errors": 132,
+          "words": 164,
+          "WER": 0.8048780487804879
+        },
+        "letters": {
+          "errors": 251,
+          "chars": 663,
+          "CER": 0.37858220211161386,
+          "word_errors": null,
+          "words": null,
+          "WER": null
+        }
+      }
+    }
+  ],
+  "greedy_full_head": {
+    "train": {
+      "full": {
+        "errors": 524,
+        "chars": 3635,
+        "CER": 0.14415405777166437,
+        "word_errors": 324,
+        "words": 659,
+        "WER": 0.49165402124430957
+      },
+      "base": {
+        "errors": 416,
+        "chars": 3310,
+        "CER": 0.1256797583081571,
+        "word_errors": 306,
+        "words": 659,
+        "WER": 0.464339908952959
+      },
+      "letters": {
+        "errors": 374,
+        "chars": 2555,
+        "CER": 0.14637964774951076,
+        "word_errors": null,
+        "words": null,
+        "WER": null
+      }
+    },
+    "dev": {
+      "full": {
+        "errors": 369,
+        "chars": 972,
+        "CER": 0.37962962962962965,
+        "word_errors": 143,
+        "words": 164,
+        "WER": 0.8719512195121951
+      },
+      "base": {
+        "errors": 285,
+        "chars": 877,
+        "CER": 0.3249714937286203,
+        "word_errors": 130,
+        "words": 164,
+        "WER": 0.7926829268292683
+      },
+      "letters": {
+        "errors": 222,
+        "chars": 663,
+        "CER": 0.334841628959276,
+        "word_errors": null,
+        "words": null,
+        "WER": null
+      }
+    },
+    "test": {
+      "full": {
+        "errors": 321,
+        "chars": 969,
+        "CER": 0.33126934984520123,
+        "word_errors": 128,
+        "words": 161,
+        "WER": 0.7950310559006211
+      },
+      "base": {
+        "errors": 294,
+        "chars": 942,
+        "CER": 0.31210191082802546,
+        "word_errors": 126,
+        "words": 161,
+        "WER": 0.782608695652174
+      },
+      "letters": {
+        "errors": 267,
+        "chars": 767,
+        "CER": 0.34810951760104303,
+        "word_errors": null,
+        "words": null,
+        "WER": null
+      }
+    }
+  },
+  "limits": [
+    "Retrospective partial-page user-submitted labels; same work train, different volumes dev/test; estimated line bounds, no independent segmentation.",
+    "No fresh independent LLM arm; no CNN incremental benefit estimate. Full-line scores are relative to user references, not verified corpus.",
+    "No checkpoint or image derivatives distributed; reproduce using pinned code, sources and seed. First run predates short-beam fix; greedy values unaffected by that fix."
+  ]
+}
