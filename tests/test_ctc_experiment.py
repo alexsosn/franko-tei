@@ -98,6 +98,33 @@ class CTCExperiment(unittest.TestCase):
         self.assertEqual(native_anchor(49,50,50,[100,200,101,35]),[198,200,3,35])
         with self.assertRaises(ValueError): native_anchor(1,51,50,[100,200,101,35])
 
+    def test_image_only_target_rejects_labels_and_leakage(self):
+        from franko_tei.ctc_experiment import validate_target
+        t={'schema':'franko-ctc-image-only-target-v1','source':'II/191',
+           'asset_commit':'a'*40,'image_path':'vol2/page-00191.jpg',
+           'image_sha256':'b'*64,'width':1190,'height':1828,
+           'lines':[{'id':'body-line-02','bbox_xywh':[72,502,968,36]}]}
+        validate_target(t)
+        for bad in (dict(t,reference='а'),dict(t,source='III/195'),
+                    dict(t,image_path='../test.jpg'),dict(t,width=100),
+                    dict(t,lines=t['lines']*2),
+                    dict(t,lines=[dict(t['lines'][0],text='а')])):
+            with self.assertRaises(ValueError): validate_target(bad)
+
+    def test_image_only_prediction(self):
+        from franko_tei.ctc_experiment import image_only_prediction
+        model=Model(2,2).eval()
+        x=torch.zeros(1,1,48,100)
+        row=image_only_prediction(model,x,'аб','аб',{'id':'body-line-02',
+                                  'bbox_xywh':[72,502,100,36]})
+        self.assertEqual(row['id'],'body-line-02')
+        self.assertNotIn('reference',row)
+        self.assertNotIn('oov',row)
+        self.assertEqual(row['status'],'ocr_unchecked')
+        self.assertTrue(row['full_candidates'])
+        for c in row['full_candidates']:
+            self.assertTrue(math.isfinite(c['log_score']))
+
     def test_metrics(self):
         d=metrics(['ѡ҆.','аа'],['о.','а'])
         self.assertEqual((d['full']['errors'],d['full']['chars']),(3,5))
