@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/franko_tei/ctc_experiment.py'
       - 'tests/test_ctc_experiment.py'
+      - 'docs/ctc-target-ii191.json'
       - '.github/workflows/ctc-experiment.yml'
   workflow_dispatch:
 permissions:
@@ -31,11 +32,11 @@ jobs:
           python -m pip install -e '.[page-assets]' numpy
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m unittest discover -s tests -p test_ctc_experiment.py -v
-      - name: Fetch five pinned native JPEGs, never publish derivatives
+      - name: Fetch five training/evaluation JPEGs and one target, never publish derivatives
         run: |
           set -euo pipefail
           BASE=https://raw.githubusercontent.com/alexsosn/franko-tei/e871f32537e81f81896f6ce9a6658aba667db9c5/images
-          for p in vol3/page-00195.jpg vol3/page-00196.jpg vol3/page-00197.jpg vol4/page-00149.jpg vol5/page-00150.jpg; do
+          for p in vol3/page-00195.jpg vol3/page-00196.jpg vol3/page-00197.jpg vol4/page-00149.jpg vol5/page-00150.jpg vol2/page-00191.jpg; do
             mkdir -p "real-images/$(dirname "$p")"
             curl --fail --location --retry 2 --silent --show-error "$BASE/$p" -o "real-images/$p"
           done
@@ -45,11 +46,13 @@ jobs:
         run: |
           args=()
           if [[ "$MODE" == augmented ]]; then args+=(--augment); fi
-          python -m franko_tei.ctc_experiment --assets real-images --output ctc-local --epochs 80 "${args[@]}"
+          python -m franko_tei.ctc_experiment --assets real-images --output ctc-local --epochs 80 --target docs/ctc-target-ii191.json "${args[@]}"
       - name: Preserve text report only
         uses: actions/upload-artifact@v4
         with:
           name: franko-ctc-retrospective-${{ matrix.mode }}-80
-          path: ctc-local/report.json
+          path: |
+            ctc-local/report.json
+            ctc-local/target-evidence.json
           retention-days: 7
           if-no-files-found: error
