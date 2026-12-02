@@ -210,9 +210,9 @@ def metrics(ref, hyp):
 def digest(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
-def load_samples(repo, assets):
+def load_samples(repo, assets, target=None):
     from .hitl_atlas import merge_extensions
-    doc=merge_extensions((repo/'docs/monomakh-icl-approved-atlas.json').read_bytes(),repo/'docs/hitl')
+    doc=merge_extensions((repo/'docs/monomakh-icl-approved-atlas.json').read_bytes(),repo/'docs/hitl',target=target)
     rows=[r for r in doc['examples'] if r['scope']=='human_reviewed_full_line' and r['source'] in SPLIT]
     groups=split_rows(rows,SPLIT); out={}; images={}
     for split,rs in groups.items():
@@ -358,7 +358,7 @@ def main():
     p.add_argument('--target',type=Path,help='optional image-only target manifest');a=p.parse_args()
     if a.epochs<1: p.error('epochs must be positive')
     target=validate_target(json.loads(a.target.read_text())) if a.target else None
-    groups,chain=load_samples(a.repo,a.assets)
+    groups,chain=load_samples(a.repo,a.assets,target=target['source'] if target else None)
     if a.output.exists(): p.error('output already exists')
     a.output.mkdir(parents=True)
     print('HITL split', {k:len(v) for k,v in groups.items()},flush=True)
